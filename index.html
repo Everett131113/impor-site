@@ -408,6 +408,14 @@ const LS_REPLIES = "impor.demo.replies";
 
 const $ = (id) => document.getElementById(id);
 let state = { cat: "全部", posts: [], current: null };
+let cloudOK = null;
+
+/* 云端不可用时把角标改成老实的样子 */
+function markOffline(){
+  const c = $("conn"), t = $("connText");
+  if (c) c.classList.remove("live");
+  if (t) t.textContent = "云端未开通 · 仅本机";
+}
 
 /* ---------- 昵称记忆 ---------- */
 function nick(){ return localStorage.getItem("impor.nick") || ""; }
@@ -464,7 +472,14 @@ async function fetchPosts(){
   const q = "posts?select=id,title,body,author,category,created_at,replies(count)"
     + (state.cat === "全部" ? "" : "&category=eq." + encodeURIComponent(state.cat))
     + "&order=created_at.desc&limit=100";
-  return await api(q);
+  try {
+    const rows = await api(q);
+    cloudOK = true;
+    return rows;
+  } catch (e) {
+    cloudOK = false; markOffline(); state.lastErr = e;
+    throw e;
+  }
 }
 
 /* 云端连不上时的本地兜底数据 */
@@ -475,47 +490,67 @@ function localPosts(){
   return posts.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+function localReplies(postId){
+  return demoRead(LS_REPLIES, []).filter(r => String(r.post_id) === String(postId));
+}
+
 async function fetchReplies(postId){
-  if (!LIVE){
-    return demoRead(LS_REPLIES, []).filter(r => String(r.post_id) === String(postId));
+  if (!LIVE) return localReplies(postId);
+  try {
+    return await api("replies?select=id,post_id,author,body,created_at&post_id=eq."
+      + encodeURIComponent(postId) + "&order=created_at.asc&limit=500");
+  } catch (e) {
+    cloudOK = false; markOffline(); state.lastErr = e;
+    return localReplies(postId);
   }
-  return await api("replies?select=id,post_id,author,body,created_at&post_id=eq."
-    + encodeURIComponent(postId) + "&order=created_at.asc&limit=500");
 }
 
 async function createPost(p){
-  if (!LIVE){
-    const posts = demoRead(LS_POSTS, []);
-    const id = (posts.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1;
-    posts.push({ ...p, id, created_at: new Date().toISOString(), replies: [{ count: 0 }] });
-    demoWrite(LS_POSTS, posts);
-    return { id };
+  if (LIVE){
+    try {
+      const rows = await api("posts", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(p)
+      });
+      cloudOK = true;
+      return rows && rows[0];
+    } catch (e) {
+      cloudOK = false; markOffline(); state.lastErr = e;
+    }
   }
-  const rows = await api("posts", {
-    method: "POST",
-    headers: { "Prefer": "return=representation" },
-    body: JSON.stringify(p)
-  });
-  return rows && rows[0];
+  demoSeed();
+  const posts = demoRead(LS_POSTS, []);
+  const id = (posts.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1;
+  posts.push({ ...p, id, created_at: new Date().toISOString(), replies: [{ count: 0 }] });
+  demoWrite(LS_POSTS, posts);
+  return { id, local: true };
 }
 
 async function createReply(r){
-  if (!LIVE){
-    const reps = demoRead(LS_REPLIES, []);
-    const id = (reps.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1;
-    reps.push({ ...r, id, created_at: new Date().toISOString() });
-    demoWrite(LS_REPLIES, reps);
-    const posts = demoRead(LS_POSTS, []);
-    const t = posts.find(p => String(p.id) === String(r.post_id));
-    if (t) t.replies = [{ count: (t.replies?.[0]?.count || 0) + 1 }];
-    demoWrite(LS_POSTS, posts);
-    return { id };
+  if (LIVE){
+    try {
+      const rows = await api("replies", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(r)
+      });
+      cloudOK = true;
+      return rows && rows[0];
+    } catch (e) {
+      cloudOK = false; markOffline(); state.lastErr = e;
+    }
   }
-  return await api("replies", {
-    method: "POST",
-    headers: { "Prefer": "return=representation" },
-    body: JSON.stringify(r)
-  });
+  demoSeed();
+  const reps = demoRead(LS_REPLIES, []);
+  const id = (reps.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1;
+  reps.push({ ...r, id, created_at: new Date().toISOString() });
+  demoWrite(LS_REPLIES, reps);
+  const posts = demoRead(LS_POSTS, []);
+  const t = posts.find(p => String(p.id) === String(r.post_id));
+  if (t) t.replies = [{ count: (t.replies?.[0]?.count || 0) + 1 }];
+  demoWrite(LS_POSTS, posts);
+  return { id, local: true };
 }
 
 /* ---------- 渲染 ---------- */
@@ -542,9 +577,10 @@ async function renderList(){
     if (LIVE){
       const n = $("notice");
       n.style.display = "";
-      n.innerHTML = "<b>云端暂时连不上。</b> 错误：" + esc(e.message).slice(0, 160) +
-        " —— 常见原因是数据库缺表权限，执行项目里的 <code>补充授权.sql</code> 后刷新即可。" +
-        "<br>现在先显示本机演示数据。";
+      n.innerHTML = "<b>云端同步还没开通。</b>你现在看到的是本机数据 —— 在这里发帖、回复都能用，" +
+        "但只存在这台电脑的浏览器里，换设备或清缓存就没了。具体报错："
+        + esc(e.message).slice(0, 120)
+        + "<br>站长在 Supabase 的 SQL Editor 里跑一次 <code>补充授权.sql</code>，这一栏就会自动消失、变成全站共享。";
       try { state.all = localPosts(); } catch (e2) { state.all = []; }
     } else {
       box.innerHTML = '<div class="empty">读取失败：' + esc(e.message) + '</div>';
@@ -581,18 +617,19 @@ function paint(){
 }
 
 async function openPost(id){
-  try {
-    if (LIVE){
+  state.current = null;
+  if (LIVE){
+    try {
       const rows = await api("posts?select=id,title,body,author,category,created_at&id=eq." + encodeURIComponent(id));
       state.current = rows && rows[0];
-    } else {
-      state.current = demoRead(LS_POSTS, []).find(p => String(p.id) === String(id));
+    } catch (e) {
+      cloudOK = false; markOffline(); state.lastErr = e;
     }
-  } catch (e) {
-    alert("打不开这篇帖子：" + e.message);
-    return;
   }
-  if (!state.current) return;
+  if (!state.current){
+    state.current = demoRead(LS_POSTS, []).find(p => String(p.id) === String(id));
+  }
+  if (!state.current) { alert("这篇帖子打不开（云端未开通，且本机没有这条）。"); return; }
   const p = state.current;
   $("dTitle").textContent = p.title;
   $("dMeta").innerHTML = `<span class="tag">${esc(p.category)}</span> ${esc(p.author)} · ${ago(p.created_at)}`;
