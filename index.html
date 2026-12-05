@@ -98,8 +98,24 @@
   .article .body{white-space:pre-wrap;line-height:1.85;color:#c2ccdb;font-size:15px}
   .reply{padding:13px 15px;background:var(--panel);border:1px solid var(--border);border-radius:9px;
     margin-top:8px}
-  .reply .meta{font:11.5px var(--mono);color:var(--muted);margin-bottom:5px}
+  .reply .meta{font:11.5px var(--mono);color:var(--muted);margin-bottom:6px;cursor:pointer;
+    display:flex;align-items:center;gap:7px}
+  .reply .meta:hover{color:var(--accent)}
   .reply .body{white-space:pre-wrap;font-size:14.5px;color:#bcc6d5;line-height:1.8}
+
+  /* 头像 / 富文本 / 小标签 */
+  .avi{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;
+    justify-content:center;font-size:12.5px;font-weight:700;color:#0b0f14;flex:none;user-select:none}
+  .post .mid{display:flex;gap:10px;align-items:flex-start;min-width:0}
+  .post .mine{font:11px var(--mono);color:var(--accent);border:1px solid var(--accent-dim);
+    border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px}
+  .md{white-space:normal}
+  .md code{background:#0b0f15;border:1px solid var(--border);border-radius:4px;
+    padding:1px 5px;font:.92em var(--mono);color:#c3cede}
+  .md pre{margin:11px 0;background:#0b0f15;border:1px solid var(--border);border-radius:8px;
+    padding:11px 13px;overflow:auto;font:13px/1.7 var(--mono);color:#c3cede;white-space:pre}
+  .md b{color:var(--bright)}
+  .dhead .spacer{flex:1}
 
   /* 表单 */
   .form{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;display:none}
@@ -204,8 +220,7 @@
     <p class="sub">按版块筛选，也能按标题搜。发帖不用登录，昵称随意。</p>
 
     <div id="notice" class="notice">
-      <b>后端还没接。</b> 现在看到的是本机演示数据，只有你自己能看见。
-      填好 <code>config.js</code> 里的两个值，讨论区立刻变成所有人共享的真社区——步骤见仓库里的《社区上线指南》。
+      <b>正在连接云端…</b> 如果这条一直不消失，说明现在只有本机数据可用。
     </div>
 
     <div class="cbar">
@@ -215,8 +230,12 @@
       <button class="chip" data-cat="语法讨论">语法讨论</button>
       <button class="chip" data-cat="作品展示">作品展示</button>
       <div class="spacer"></div>
+      <select id="sortSel" class="search" style="width:auto;padding:5px 8px">
+        <option value="new">最新回复</option>
+        <option value="hot">最多回复</option>
+      </select>
       <input type="text" id="search" class="search" placeholder="搜标题…">
-      <span class="conn" id="conn"><i></i><span id="connText">演示模式</span></span>
+      <span class="conn" id="conn"><i></i><span id="connText">连接中</span></span>
       <button class="btn sm primary" id="newPostBtn">＋ 发帖</button>
     </div>
 
@@ -247,13 +266,13 @@
         <input type="text" id="pTitle" maxlength="60" placeholder="一句话说清问题或想聊的事">
       </div>
       <div class="field">
-        <label>正文（最多 5000 字，代码直接贴，不用加格式）</label>
+        <label>正文（最多 5000 字；用 ``` 包住代码、`反引号` 标行内代码、**双星**加粗）</label>
         <textarea id="pBody" maxlength="5000" placeholder="复现步骤 / 报错原文 / 你想说的都写这里"></textarea>
       </div>
       <div class="formfoot">
         <button class="btn primary sm" id="submitPost">发布</button>
         <button class="btn sm" id="cancelPost">取消</button>
-        <small>发之前请先看：报错请带上错误原文和行号。</small>
+        <small>Ctrl + Enter 直接发布 · 报错请带上错误原文和行号</small>
       </div>
     </div>
 
@@ -261,11 +280,13 @@
     <div class="detail" id="detail">
       <div class="dhead">
         <button class="btn sm" id="backBtn">← 返回列表</button>
+        <div class="spacer"></div>
+        <button class="btn sm" id="copyLink">复制链接</button>
       </div>
       <div class="article">
         <h2 id="dTitle"></h2>
         <div class="meta" id="dMeta"></div>
-        <div class="body" id="dBody"></div>
+        <div class="body md" id="dBody"></div>
       </div>
       <div style="margin-top:16px">
         <div style="font:12px var(--mono);color:var(--muted);margin-bottom:8px">
@@ -285,6 +306,7 @@
         </div>
         <div class="formfoot">
           <button class="btn primary sm" id="submitReply">回复</button>
+          <small>Ctrl + Enter 直接发 · 点楼上昵称可以 @ta</small>
         </div>
       </div>
     </div>
@@ -407,7 +429,7 @@ const LS_POSTS = "impor.demo.posts";
 const LS_REPLIES = "impor.demo.replies";
 
 const $ = (id) => document.getElementById(id);
-let state = { cat: "全部", posts: [], current: null };
+let state = { cat: "全部", sort: "new", posts: [], current: null };
 let cloudOK = null;
 
 /* 云端不可用时把角标改成老实的样子 */
@@ -568,6 +590,39 @@ function excerpt(s, n){
   return one.length > n ? one.slice(0, n) + "…" : one;
 }
 
+/* 昵称首字头像：同一个昵称永远是同一个颜色 */
+function avatar(name){
+  const n = String(name || "?").trim() || "?";
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360;
+  return '<span class="avi" style="background:hsl(' + h + ' 60% 62%)">' + esc(n[0]) + '</span>';
+}
+
+/* 极简 Markdown：``` 代码块、`行内代码`、**粗体**、换行 */
+function fmt(src){
+  let s = esc(src || "");
+  const blocks = [];
+  s = s.replace(/```([\s\S]*?)```/g, (m, code) => {
+    blocks.push(code.replace(/^\n+|\n+$/g, ""));
+    return "\u0000" + (blocks.length - 1) + "\u0000";
+  });
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  s = s.replace(/\n/g, "<br>");
+  s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<pre>" + blocks[+i] + "</pre>");
+  return s;
+}
+
+/* 我记得自己发过哪几篇（只存在本机，用来打「我」标） */
+const LS_MINE = "impor.mine.posts";
+function myPosts(){
+  try { return JSON.parse(localStorage.getItem(LS_MINE)) || []; } catch (e) { return []; }
+}
+function addMine(id){
+  const a = myPosts();
+  if (!a.includes(String(id))) { a.push(String(id)); localStorage.setItem(LS_MINE, JSON.stringify(a)); }
+}
+
 async function renderList(){
   const box = $("postlist");
   box.innerHTML = '<div class="empty">加载中…</div>';
@@ -588,26 +643,44 @@ async function renderList(){
     }
   }
   paint();
+  updateChipCounts();
+}
+
+/* 版块后面的帖子数，让人一眼看出哪个版块有人 */
+function updateChipCounts(){
+  const all = state.all || [];
+  document.querySelectorAll(".chip").forEach(c => {
+    const cat = c.dataset.cat;
+    const n = cat === "全部" ? all.length : all.filter(p => p.category === cat).length;
+    c.textContent = cat + (n ? " " + n : "");
+  });
 }
 
 function paint(){
   const box = $("postlist");
   const q = ($("search").value || "").trim().toLowerCase();
-  const rows = q
-    ? state.all.filter(p => (p.title + " " + p.body).toLowerCase().indexOf(q) >= 0)
+  let rows = q
+    ? state.all.filter(p => ((p.title || "") + " " + (p.body || "") + " " + (p.author || "")).toLowerCase().indexOf(q) >= 0)
     : state.all;
+  rows = rows.slice().sort(state.sort === "hot"
+    ? (a, b) => ((b.replies?.[0]?.count || 0) - (a.replies?.[0]?.count || 0))
+    : (a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   if (!rows.length){
     box.innerHTML = '<div class="empty">' + (q ? "没有匹配的帖子。" : "这个版块还没有帖子，点右上角「＋ 发帖」开个头。") + '</div>';
     return;
   }
+  const mine = myPosts();
   box.innerHTML = rows.map(p => {
     const n = (p.replies && p.replies[0] && p.replies[0].count) || 0;
+    const tag = mine.includes(String(p.id)) ? '<span class="mine">我</span>' : '';
     return `<div class="post" data-id="${p.id}">
-      <div>
-        <h3>${esc(p.title)}</h3>
-        <div class="meta"><span class="tag">${esc(p.category)}</span>
-          <span>${esc(p.author)}</span><span>${ago(p.created_at)}</span>
-          <span>${esc(excerpt(p.body, 46))}</span></div>
+      <div class="mid">${avatar(p.author)}
+        <div style="min-width:0">
+          <h3>${esc(p.title)}${tag}</h3>
+          <div class="meta"><span class="tag">${esc(p.category)}</span>
+            <span>${esc(p.author)}</span><span>${ago(p.created_at)}</span>
+            <span>${esc(excerpt(p.body, 46))}</span></div>
+        </div>
       </div>
       <div class="cnt">${n} 回复</div>
     </div>`;
@@ -633,7 +706,7 @@ async function openPost(id){
   const p = state.current;
   $("dTitle").textContent = p.title;
   $("dMeta").innerHTML = `<span class="tag">${esc(p.category)}</span> ${esc(p.author)} · ${ago(p.created_at)}`;
-  $("dBody").textContent = p.body;
+  $("dBody").innerHTML = fmt(p.body);
   $("listview").classList.add("off");
   $("postform").classList.remove("on");
   $("detail").classList.add("on");
@@ -652,9 +725,20 @@ async function renderReplies(id){
   }
   $("dCount").textContent = rows.length;
   box.innerHTML = rows.length
-    ? rows.map(r => `<div class="reply"><div class="meta">${esc(r.author)} · ${ago(r.created_at)}</div>
-        <div class="body">${esc(r.body)}</div></div>`).join("")
+    ? rows.map(r => `<div class="reply" data-author="${esc(r.author)}">
+        <div class="meta" title="点一下引用他">${avatar(r.author)} ${esc(r.author)} · ${ago(r.created_at)}</div>
+        <div class="body md">${fmt(r.body)}</div></div>`).join("")
     : '<div class="empty">还没有人回复。抢个沙发？</div>';
+  /* 点回复者名字 = 自动 @ta，省得手打 */
+  box.querySelectorAll(".reply .meta").forEach(el => {
+    el.addEventListener("click", () => {
+      const name = el.parentElement.dataset.author || "";
+      const cur = $("rBody").value.replace(/^@[^\s]+\s*/, "");
+      $("rBody").value = "@" + name + " " + cur;
+      $("rBody").focus();
+      $("rBody").setSelectionRange($("rBody").value.length, $("rBody").value.length);
+    });
+  });
 }
 
 function showList(){
@@ -682,6 +766,18 @@ $("newPostBtn").addEventListener("click", () => {
 $("cancelPost").addEventListener("click", showList);
 $("search").addEventListener("input", paint);
 $("backBtn").addEventListener("click", () => { showList(); renderList(); });
+$("sortSel").addEventListener("change", () => { state.sort = $("sortSel").value; paint(); });
+
+/* 复制帖子直链，方便发到群里 */
+$("copyLink").addEventListener("click", async () => {
+  const id = state.current && state.current.id;
+  if (!id) return;
+  const url = location.origin + location.pathname + "#post-" + id;
+  const btn = $("copyLink");
+  try { await navigator.clipboard.writeText(url); btn.textContent = "已复制"; }
+  catch (e) { window.prompt("复制这个链接：", url); }
+  setTimeout(() => { btn.textContent = "复制链接"; }, 1600);
+});
 
 $("submitPost").addEventListener("click", async () => {
   const author = $("pAuthor").value.trim();
@@ -695,6 +791,7 @@ $("submitPost").addEventListener("click", async () => {
   try {
     setNick(author);
     const row = await createPost({ title, body, author, category: $("pCat").value });
+    if (row && row.id) addMine(row.id);
     $("pTitle").value = ""; $("pBody").value = "";
     showList();
     await renderList();
@@ -724,6 +821,14 @@ $("submitReply").addEventListener("click", async () => {
   } finally {
     btn.disabled = false; btn.textContent = "回复";
   }
+});
+
+/* Ctrl / Cmd + Enter 直接发，码农习惯 */
+$("pBody").addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); $("submitPost").click(); }
+});
+$("rBody").addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); $("submitReply").click(); }
 });
 
 /* ---------- 启动社区 ---------- */
