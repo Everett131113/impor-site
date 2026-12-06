@@ -610,6 +610,18 @@ async function api(path, opts){
   return txt ? JSON.parse(txt) : null;
 }
 
+async function apiDel(path){
+  const res = await fetch(COMM.url.replace(/\/$/, "") + "/rest/v1/" + path, {
+    method: "DELETE",
+    headers: {
+      "apikey": COMM.key,
+      "Authorization": "Bearer " + COMM.key,
+      "Prefer": "return=minimal"
+    }
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 200));
+}
+
 function demoRead(key, fallback){
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
 }
@@ -657,30 +669,40 @@ async function fetchPosts(){
 
 /* 一次性把全部回复/点赞拉回来，在本地数出「真回复几条、被赞几次」。
    为什么不用 replies(count)：点赞也写在 replies 表里，服务端会把赞算成回复。 */
-async function loadIndex(){
-  if (!LIVE) {
-    const all = demoRead(LS_REPLIES, []);
-    const idx = {};
-    all.forEach(r => {
-      const k = String(r.post_id);
-      idx[k] = idx[k] || { reps: 0, likes: 0 };
-      if (r.body === LIKE_TAG) idx[k].likes++; else idx[k].reps++;
-    });
-    state.idx = idx;
-    return;
-  }
+async function likeRows(){
+  if (!LIVE) return demoRead("impor.demo.likes", []);
   try {
-    const rows = await api("replies?select=post_id,body&limit=5000");
-    const idx = {};
-    (rows || []).forEach(r => {
-      const k = String(r.post_id);
-      idx[k] = idx[k] || { reps: 0, likes: 0 };
-      if (r.body === LIKE_TAG) idx[k].likes++; else idx[k].reps++;
-    });
-    state.idx = idx;
+    return await api("likes?select=post_id,author&limit=5000");
   } catch (e) {
-    state.idx = null;
+    state.likeTable = false;
+    return [];
   }
+}
+
+async function loadIndex(){
+  const idx = {};
+  const bump = (k, kind) => {
+    idx[k] = idx[k] || { reps: 0, likes: 0 };
+    if (kind === "like") idx[k].likes++; else idx[k].reps++;
+  };
+
+  if (LIVE){
+    try {
+      const rows = await api("replies?select=post_id,body&limit=5000");
+      (rows || []).forEach(r => bump(String(r.post_id), r.body === LIKE_TAG ? "like" : "rep"));
+    } catch (e) {
+      state.idx = null;
+      return;
+    }
+    state.likes = await likeRows();
+  } else {
+    demoRead(LS_REPLIES, []).forEach(r => bump(String(r.post_id), r.body === LIKE_TAG ? "like" : "rep"));
+    state.likes = demoRead("impor.demo.likes", []);
+  }
+
+  /* 真点赞表 + 早期写在 replies 里的老点赞，一起算 */
+  (state.likes || []).forEach(r => bump(String(r.post_id), "like"));
+  state.idx = idx;
 }
 
 function idxFor(id){
@@ -913,9 +935,10 @@ async function renderReplies(id){
   try { rows = await fetchReplies(id); } catch (e) {
     box.innerHTML = '<div class="empty">回复读取失败：' + esc(e.message) + '</div>'; return;
   }
-  const likes = rows.filter(r => r.body === LIKE_TAG);
+  const legacy = rows.filter(r => r.body === LIKE_TAG).length;
   rows = rows.filter(r => r.body !== LIKE_TAG);
-  paintLike(likes.length);
+  const tbl = (state.likes || []).filter(r => String(r.post_id) === String(id)).length;
+  paintLike(legacy + tbl);
   $("dCount").textContent = rows.length;
   box.innerHTML = rows.length
     ? rows.map(r => `<div class="reply" data-author="${esc(r.author)}">
@@ -1331,28 +1354,62 @@ $("wxLogin").addEventListener("click", () => authMsg(
   "<b>微信登录暂时接不了，说实话：</b>微信开放平台要求企业营业执照 + 300 元认证费 + 备案域名，" +
   "这不是一个中学生站点能办下来的。<br>先用本机账号吧，昵称一样、发出来的帖子也一样。"));
 
-/* ---- 点赞 ---- */
+/* ---- 点赞（likes 表；表还没建好时退回旧的单向写法） ---- */
 function likedList(){ try { return JSON.parse(localStorage.getItem(LS_LIKED)) || []; } catch (e) { return []; } }
+function setLiked(id, on){
+  const l = likedList().filter(x => x !== String(id));
+  if (on) l.push(String(id));
+  localStorage.setItem(LS_LIKED, JSON.stringify(l));
+}
+function isLiked(id){
+  const k = String(id);
+  if (likedList().includes(k)) return true;
+  const me = whoAmI();
+  return (state.likes || []).some(r => String(r.post_id) === k && r.author === me);
+}
 function paintLike(n){
-  const on = state.current && likedList().includes(String(state.current.id));
+  const on = state.current ? isLiked(state.current.id) : false;
   $("likeCount").textContent = n;
   $("dLike").classList.toggle("on", !!on);
-  $("likeHint").textContent = on ? "你点过赞了。赞不能取消，免得来回刷。" : "觉得有用就点一下，一次就够";
+  $("likeHint").textContent = on ? "已赞 · 再点一下取消" : "点一下赞，再点取消";
 }
+
 $("dLike").addEventListener("click", async () => {
   const p = state.current;
   if (!p) return;
-  if (likedList().includes(String(p.id))){ $("likeHint").textContent = "已经赞过了 👍"; return; }
-  const btn = $("dLike");
+  const btn = $("dLike"), me = whoAmI(), on = isLiked(p.id);
   btn.disabled = true;
   try {
-    await createReply({ post_id: p.id, author: whoAmI(), body: LIKE_TAG });
-    const l = likedList(); l.push(String(p.id));
-    localStorage.setItem(LS_LIKED, JSON.stringify(l));
-    await renderReplies(p.id);
+    if (LIVE && state.likeTable !== false){
+      try {
+        if (on){
+          const mine = (state.likes || []).some(r => String(r.post_id) === String(p.id) && r.author === me);
+          if (mine) await apiDel("likes?post_id=eq." + encodeURIComponent(p.id) + "&author=eq." + encodeURIComponent(me));
+          setLiked(p.id, false);
+        } else {
+          await api("likes", {
+            method: "POST",
+            headers: { "Prefer": "return=minimal" },
+            body: JSON.stringify({ post_id: Number(p.id), author: me })
+          });
+          setLiked(p.id, true);
+        }
+      } catch (e) {
+        /* 表还没建：退回老办法，只能单向赞 */
+        state.likeTable = false;
+        if (!on){
+          await createReply({ post_id: p.id, author: me, body: LIKE_TAG });
+          setLiked(p.id, true);
+        }
+      }
+    } else if (!on){
+      await createReply({ post_id: p.id, author: me, body: LIKE_TAG });
+      setLiked(p.id, true);
+    }
     await loadIndex();
+    await renderReplies(p.id);
   } catch (e) {
-    $("likeHint").textContent = "没赞上：" + e.message;
+    $("likeHint").textContent = "没成功：" + String(e.message || e).slice(0, 70);
   } finally {
     btn.disabled = false;
   }
