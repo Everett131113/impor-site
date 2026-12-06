@@ -177,6 +177,64 @@
   figcaption{padding:10px 13px;font-size:13px;color:#98a4b6}
   figcaption b{color:var(--bright);font-family:var(--mono)}
   footer{padding:38px 0 54px;color:var(--muted);font-size:13.5px}
+  /* ===== 示例库 ===== */
+  .gbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .gal{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media(max-width:860px){.gal{grid-template-columns:1fr}}
+  .sample{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:13px 14px;
+    display:flex;flex-direction:column}
+  .sample .sh{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+  .sample .no{font:11.5px var(--mono);color:var(--dim)}
+  .sample h4{margin:0;font-size:14.5px;color:var(--bright);flex:1;font-weight:600}
+  .sample .tip{font-size:12.5px;color:var(--muted);margin:0 0 9px;line-height:1.65}
+  .sample pre{margin:0;background:#0b0f15;border:1px solid var(--border);border-radius:7px;
+    padding:10px 11px;font:12.5px/1.62 var(--mono);color:#c3cede;overflow:auto;max-height:240px;white-space:pre}
+  .sample .sfoot{display:flex;gap:6px;margin-top:9px;align-items:center}
+  .sample .sfoot .cat{font:11px var(--mono);color:#8fa1ba;margin-right:auto}
+  .sample .sfoot .ok{font:11px var(--mono);color:var(--green)}
+
+  /* ===== 点赞 ===== */
+  .like{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);color:var(--muted);
+    border:1px solid var(--border);background:var(--panel);border-radius:20px;padding:3px 10px;
+    cursor:pointer;line-height:1.6}
+  .like:hover{border-color:#2f4a72;color:var(--accent)}
+  .like.on{color:var(--red);border-color:rgba(247,118,142,.42);background:rgba(247,118,142,.09)}
+  .like.mine{cursor:default}
+  .dlike{display:flex;align-items:center;gap:10px;margin:12px 0 0}
+  .dlike small{color:var(--dim);font-size:12px}
+  .post .lk{font:11.5px var(--mono);color:var(--muted)}
+
+  /* ===== 账号 ===== */
+  .acct{display:flex;align-items:center;gap:8px}
+  .acct .me{display:none;align-items:center;gap:7px;font-size:13px;color:var(--fg)}
+  .acct.on .me{display:flex}
+  .acct.on .loginbtn{display:none}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;z-index:60;
+    align-items:center;justify-content:center;padding:18px}
+  .modal.on{display:flex}
+  .modal .mbox{background:var(--panel);border:1px solid #232c3a;border-radius:12px;
+    max-width:430px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .modal h3{margin:0 0 5px;color:var(--bright);font-size:17px}
+  .modal .mp{font-size:12.8px;color:var(--muted);margin:0 0 15px;line-height:1.7}
+  .oauth{display:grid;gap:8px;margin-bottom:10px}
+  .oauth button{display:flex;align-items:center;gap:9px;justify-content:center;padding:10px;
+    border-radius:8px;border:1px solid var(--border);background:var(--panel-alt);color:var(--fg);
+    font-size:14px;cursor:pointer;font-weight:600}
+  .oauth button:hover{border-color:#2b3546;color:var(--bright)}
+  .oauth .gh{background:#24292f;border-color:#30363d;color:#fff}
+  .oauth button:disabled{opacity:.55;cursor:not-allowed}
+  .mini{font-size:12px;color:var(--dim);line-height:1.7;min-height:18px}
+  .mini b{color:var(--orange)}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:14px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+
+  /* ===== 宣传 ===== */
+  .slogan{font-size:clamp(19px,2.6vw,25px);font-weight:700;color:var(--bright);
+    line-height:1.55;margin:0 0 10px}
+  .copyrow{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .copyrow pre{margin:0;flex:1;background:#0d1117;border:1px solid var(--border);border-radius:9px;
+    padding:12px 14px;font:12.8px/1.75 var(--mono);color:#c3cede;white-space:pre-wrap}
+  .copyrow .btn{white-space:nowrap}
   footer .row{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
   footer a{color:#9fb0c8}
   kbd{background:var(--panel-alt);border:1px solid var(--border);border-bottom-width:2px;
@@ -190,11 +248,16 @@
     <div class="brand"><span class="dot"></span>Impor <small>v5.17.9</small></div>
     <nav class="links">
       <a href="#community">社区</a>
+      <a href="#gallery">示例库</a>
       <a href="#play">试玩</a>
       <a href="#start">上手</a>
-      <a href="#perf">性能</a>
-      <a href="#showcase">作品</a>
+      <a href="#spread">宣传</a>
       <a href="https://github.com/Everett131113/impor-lang" target="_blank" rel="noopener">GitHub</a>
+      <div class="acct" id="acct">
+        <button class="btn sm loginbtn" id="loginBtn">登录</button>
+        <span class="me"><span id="meAvi"></span><span id="meName">—</span>
+          <button class="btn sm" id="logoutBtn">退出</button></span>
+      </div>
     </nav>
   </div>
 </header>
@@ -288,6 +351,10 @@
         <div class="meta" id="dMeta"></div>
         <div class="body md" id="dBody"></div>
       </div>
+      <div class="dlike">
+        <button class="like" id="dLike">👍 赞 <span id="likeCount">0</span></button>
+        <small id="likeHint">觉得有用就点一下，只存到云端一次</small>
+      </div>
       <div style="margin-top:16px">
         <div style="font:12px var(--mono);color:var(--muted);margin-bottom:8px">
           回复 <span id="dCount">0</span>
@@ -310,6 +377,24 @@
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ================= 示例库 ================= -->
+<section id="gallery">
+  <div class="wrap">
+    <h2>示例库 · 50 个能直接拷走的程序</h2>
+    <p class="sub">
+      全部在真解释器（Impor 5.17）里逐条跑过，输出对得上才放进来的。
+      点「复制」贴进你自己的 <code>.impor</code> 文件就能跑；点「试玩」会直接塞进下面的在线编辑器。
+    </p>
+    <div class="gbar">
+      <div id="gCats" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <div class="spacer" style="flex:1"></div>
+      <input type="text" id="gSearch" class="search" placeholder="搜标题或代码…">
+      <span class="conn"><span id="gCount">50 个</span></span>
+    </div>
+    <div class="gal" id="gal"></div>
   </div>
 </section>
 
@@ -406,6 +491,38 @@ print("1 到 10 的和:", s)</pre>
   </div>
 </section>
 
+<!-- ================= 宣传 ================= -->
+<section id="spread">
+  <div class="wrap">
+    <h2>帮 Impor 说句话</h2>
+    <p class="sub">语言不缺功能，缺的是有人用。下面三段文案复制就能发到群里、空间、贴吧。</p>
+
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="card">
+        <p class="slogan">一个初中生从零写的编程语言，现在能跑起来了。</p>
+        <p>
+          Impor（I++）：中文当关键字，<code>print("你好，Impor")</code> 就能跑；
+          一个 <code>.impor</code> 文件就是全部，不装框架、不建工程。
+          自带编辑器、50 个示例、在线试玩，社区里有人回问题。<br><br>
+          <a href="#community">来讨论区说句话 →</a>
+        </p>
+      </div>
+      <figure>
+        <img id="promoImg" src="./img/promo.png" alt="Impor 宣传图" loading="lazy">
+        <figcaption><b>长按图片就能存</b> · 发群、发空间都能用</figcaption>
+      </figure>
+    </div>
+
+    <div id="spreadCopies"></div>
+
+    <div class="btns" style="margin-top:6px">
+      <a class="btn primary" href="https://github.com/Everett131113/impor-lang" target="_blank" rel="noopener">给个 Star ↗</a>
+      <a class="btn" href="#community">去讨论区</a>
+      <a class="btn" href="#gallery">看 50 个示例</a>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap row">
     <span>Impor · I++ · 由一个中学生从零写起</span>
@@ -415,6 +532,37 @@ print("1 到 10 的和:", s)</pre>
   </div>
 </footer>
 
+<!-- ================= 登录弹窗 ================= -->
+<div class="modal" id="loginModal">
+  <div class="mbox">
+    <h3 id="authTitle">登录 / 注册</h3>
+    <p class="mp">
+      账号只存在这台电脑的浏览器里（不上传服务器），作用只有一个：固定你的昵称，让「我」标和点赞认得你。
+      换个昵称就是换个身份，随便换。
+    </p>
+    <div class="oauth">
+      <button class="gh" id="ghLogin" type="button">用 GitHub 登录</button>
+      <button id="qqLogin" type="button">用 QQ 登录</button>
+      <button id="wxLogin" type="button">用微信登录</button>
+    </div>
+    <div class="mini" id="authMsg"></div>
+    <div class="divider">或者用本机账号</div>
+    <div class="field">
+      <label>昵称（最多 16 字）</label>
+      <input type="text" id="aName" maxlength="16" placeholder="社区里显示的名字">
+    </div>
+    <div class="field">
+      <label>密码（至少 4 位，只在这台电脑上校验）</label>
+      <input type="password" id="aPwd" maxlength="64" placeholder="别用你真正的密码">
+    </div>
+    <div class="formfoot">
+      <button class="btn primary sm" id="doLogin" type="button">登录 / 注册</button>
+      <button class="btn sm" id="closeLogin" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="./samples.js"></script>
 <script src="./config.js"></script>
 <script>
 /* ================= 社区逻辑 =================
@@ -427,6 +575,9 @@ const COMM = window.IMPOR_COMMUNITY || {};
 const LIVE = !!(COMM.url && COMM.key);
 const LS_POSTS = "impor.demo.posts";
 const LS_REPLIES = "impor.demo.replies";
+/* 点赞复用 replies 表：body 恰好等于这个字符串的行，就是一次点赞。
+   这样不用新建表，也不需要 DELETE 权限（赞了不能取消，免得刷）。 */
+const LIKE_TAG = "__like__";
 
 const $ = (id) => document.getElementById(id);
 let state = { cat: "全部", sort: "new", posts: [], current: null };
@@ -502,6 +653,42 @@ async function fetchPosts(){
     cloudOK = false; markOffline(); state.lastErr = e;
     throw e;
   }
+}
+
+/* 一次性把全部回复/点赞拉回来，在本地数出「真回复几条、被赞几次」。
+   为什么不用 replies(count)：点赞也写在 replies 表里，服务端会把赞算成回复。 */
+async function loadIndex(){
+  if (!LIVE) {
+    const all = demoRead(LS_REPLIES, []);
+    const idx = {};
+    all.forEach(r => {
+      const k = String(r.post_id);
+      idx[k] = idx[k] || { reps: 0, likes: 0 };
+      if (r.body === LIKE_TAG) idx[k].likes++; else idx[k].reps++;
+    });
+    state.idx = idx;
+    return;
+  }
+  try {
+    const rows = await api("replies?select=post_id,body&limit=5000");
+    const idx = {};
+    (rows || []).forEach(r => {
+      const k = String(r.post_id);
+      idx[k] = idx[k] || { reps: 0, likes: 0 };
+      if (r.body === LIKE_TAG) idx[k].likes++; else idx[k].reps++;
+    });
+    state.idx = idx;
+  } catch (e) {
+    state.idx = null;
+  }
+}
+
+function idxFor(id){
+  const k = String(id);
+  if (state.idx && state.idx[k]) return state.idx[k];
+  const p = (state.all || []).find(x => String(x.id) === k);
+  const c = (p && p.replies && p.replies[0] && p.replies[0].count) || 0;
+  return { reps: c, likes: 0 };
 }
 
 /* 云端连不上时的本地兜底数据 */
@@ -628,6 +815,7 @@ async function renderList(){
   box.innerHTML = '<div class="empty">加载中…</div>';
   try {
     state.all = await fetchPosts();
+    await loadIndex();
   } catch (e) {
     if (LIVE){
       const n = $("notice");
@@ -649,7 +837,8 @@ async function renderList(){
 /* 版块后面的帖子数，让人一眼看出哪个版块有人 */
 function updateChipCounts(){
   const all = state.all || [];
-  document.querySelectorAll(".chip").forEach(c => {
+  /* 只改社区那排 chip，别碰到示例库的分类按钮 */
+  document.querySelectorAll(".chip[data-cat]").forEach(c => {
     const cat = c.dataset.cat;
     const n = cat === "全部" ? all.length : all.filter(p => p.category === cat).length;
     c.textContent = cat + (n ? " " + n : "");
@@ -663,7 +852,7 @@ function paint(){
     ? state.all.filter(p => ((p.title || "") + " " + (p.body || "") + " " + (p.author || "")).toLowerCase().indexOf(q) >= 0)
     : state.all;
   rows = rows.slice().sort(state.sort === "hot"
-    ? (a, b) => ((b.replies?.[0]?.count || 0) - (a.replies?.[0]?.count || 0))
+    ? (a, b) => (idxFor(b.id).reps + idxFor(b.id).likes) - (idxFor(a.id).reps + idxFor(a.id).likes)
     : (a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   if (!rows.length){
     box.innerHTML = '<div class="empty">' + (q ? "没有匹配的帖子。" : "这个版块还没有帖子，点右上角「＋ 发帖」开个头。") + '</div>';
@@ -671,7 +860,8 @@ function paint(){
   }
   const mine = myPosts();
   box.innerHTML = rows.map(p => {
-    const n = (p.replies && p.replies[0] && p.replies[0].count) || 0;
+    const st = idxFor(p.id);
+    const n = st.reps, lk = st.likes;
     const tag = mine.includes(String(p.id)) ? '<span class="mine">我</span>' : '';
     return `<div class="post" data-id="${p.id}">
       <div class="mid">${avatar(p.author)}
@@ -682,7 +872,7 @@ function paint(){
             <span>${esc(excerpt(p.body, 46))}</span></div>
         </div>
       </div>
-      <div class="cnt">${n} 回复</div>
+      <div class="cnt">${n} 回复${lk ? ' · <span class="lk">👍 ' + lk + "</span>" : ""}</div>
     </div>`;
   }).join("");
   box.querySelectorAll(".post").forEach(el =>
@@ -723,6 +913,9 @@ async function renderReplies(id){
   try { rows = await fetchReplies(id); } catch (e) {
     box.innerHTML = '<div class="empty">回复读取失败：' + esc(e.message) + '</div>'; return;
   }
+  const likes = rows.filter(r => r.body === LIKE_TAG);
+  rows = rows.filter(r => r.body !== LIKE_TAG);
+  paintLike(likes.length);
   $("dCount").textContent = rows.length;
   box.innerHTML = rows.length
     ? rows.map(r => `<div class="reply" data-author="${esc(r.author)}">
@@ -780,7 +973,7 @@ $("copyLink").addEventListener("click", async () => {
 });
 
 $("submitPost").addEventListener("click", async () => {
-  const author = $("pAuthor").value.trim();
+  const author = $("pAuthor").value.trim() || whoAmI();
   const title = $("pTitle").value.trim();
   const body = $("pBody").value.trim();
   if (author.length < 1) return alert("先填个昵称");
@@ -805,7 +998,7 @@ $("submitPost").addEventListener("click", async () => {
 
 $("submitReply").addEventListener("click", async () => {
   if (!state.current) return;
-  const author = $("rAuthor").value.trim();
+  const author = $("rAuthor").value.trim() || whoAmI();
   const body = $("rBody").value.trim();
   if (!author) return alert("先填个昵称");
   if (body.length < 1) return alert("回复不能为空");
@@ -1005,6 +1198,265 @@ codeEl.addEventListener("keydown", (e) => {
   }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(); }
 });
+
+/* ================= 账号：本机身份 + GitHub =================
+   本机账号 = 昵称 + 密码哈希（WebCrypto SHA-256），只存在 localStorage。
+   不上传、不发邮件、不占手机号；忘记密码就换个昵称，代价只是「我」标重新记。
+   GitHub 登录走 Device Flow，只需要一个公开的 Client ID（无需 Secret）。
+*/
+const LS_ACCT = "impor.account";
+const LS_LIKED = "impor.liked";
+
+async function hashPwd(s){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("impor::v1::" + s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function account(){ try { return JSON.parse(localStorage.getItem(LS_ACCT)) || null; } catch (e) { return null; } }
+function whoAmI(){ const a = account(); return (a && a.name) || nick() || "匿名"; }
+
+function setAccount(a){
+  if (a) localStorage.setItem(LS_ACCT, JSON.stringify(a));
+  else localStorage.removeItem(LS_ACCT);
+  paintAcct();
+}
+function paintAcct(){
+  const a = account(), wrap = $("acct");
+  if (!a){ wrap.classList.remove("on"); return; }
+  wrap.classList.add("on");
+  $("meAvi").innerHTML = a.avatar
+    ? '<img class="avi" src="' + esc(a.avatar) + '" alt="" referrerpolicy="no-referrer">'
+    : avatar(a.name);
+  $("meName").textContent = a.name + (a.via === "github" ? " · GitHub" : "");
+  setNick(a.name);
+  if ($("pAuthor")) $("pAuthor").value = a.name;
+  if ($("rAuthor")) $("rAuthor").value = a.name;
+}
+function authMsg(html){ $("authMsg").innerHTML = html; }
+function openLogin(){
+  $("loginModal").classList.add("on");
+  const a = account();
+  $("authTitle").textContent = a ? "当前身份：" + a.name : "登录 / 注册";
+  if (a && a.via === "local") $("aName").value = a.name;
+  setTimeout(() => $("aPwd").focus(), 60);
+}
+function closeLogin(){ $("loginModal").classList.remove("on"); authMsg(""); $("aPwd").value = ""; }
+
+$("loginBtn").addEventListener("click", openLogin);
+$("closeLogin").addEventListener("click", closeLogin);
+$("loginModal").addEventListener("click", e => { if (e.target.id === "loginModal") closeLogin(); });
+$("logoutBtn").addEventListener("click", () => {
+  if (!confirm("退出后本机不再记住这个名字，帖子还在。确定退出？")) return;
+  setAccount(null);
+});
+
+$("doLogin").addEventListener("click", async () => {
+  const name = $("aName").value.trim();
+  const pwd = $("aPwd").value;
+  if (!name) return authMsg("先填个昵称");
+  if (pwd.length < 4) return authMsg("密码至少 4 位");
+  const h = await hashPwd(pwd);
+  const cur = account();
+  if (cur && cur.name === name && cur.hash && cur.via === "local" && cur.hash !== h){
+    return authMsg("这个昵称在本机注册过，密码对不上。忘了就换个昵称吧，不影响发帖。");
+  }
+  setAccount({ name: name, hash: h, via: "local", at: Date.now() });
+  closeLogin();
+  await renderList();
+  if (state.current) await renderReplies(state.current.id);
+});
+
+/* ---- GitHub 登录（Device Flow） ---- */
+async function ghLogin(){
+  const cid = COMM.githubClientId || "";
+  if (!cid){
+    authMsg("<b>就差一个免费的 Client ID。</b><br>" +
+      "1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App<br>" +
+      "2. Homepage URL 填本站地址，勾上 <code>Enable Device Flow</code>，保存<br>" +
+      "3. 把 Client ID 写进 <code>config.js</code> 的 <code>githubClientId</code>，刷新即可<br>" +
+      "（Device Flow 不需要 Client Secret，纯前端能跑完，不涉及密钥泄露）");
+    return;
+  }
+  const btn = $("ghLogin");
+  btn.disabled = true;
+  try {
+    const r = await fetch("https://github.com/login/device/code", {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ client_id: cid, scope: "read:user" })
+    });
+    const d = await r.json();
+    if (!d.device_code) throw new Error(d.error_description || "没拿到设备码");
+    authMsg('打开 <a href="' + d.verification_uri + '" target="_blank" rel="noopener">' +
+      d.verification_uri + "</a>，输入 <b>" + d.user_code + "</b>，然后在这里等…");
+    const deadline = Date.now() + (d.expires_in || 900) * 1000;
+    let token = "";
+    while (Date.now() < deadline && !token){
+      await new Promise(res => setTimeout(res, (d.interval || 5) * 1000));
+      const tr = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: cid, device_code: d.device_code,
+          grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+        })
+      });
+      const tj = await tr.json();
+      if (tj.access_token) token = tj.access_token;
+      else if (tj.error === "authorization_pending") authMsg("在等你点授权…（" + d.user_code + "）");
+      else if (tj.error === "slow_down") await new Promise(res => setTimeout(res, 5000));
+      else if (tj.error) throw new Error(tj.error_description || tj.error);
+    }
+    if (!token) throw new Error("超时了，重新点一次");
+    const ur = await fetch("https://api.github.com/user", {
+      headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" }
+    });
+    const u = await ur.json();
+    setAccount({ name: u.login, avatar: u.avatar_url, via: "github", hash: "", at: Date.now() });
+    closeLogin();
+    await renderList();
+    if (state.current) await renderReplies(state.current.id);
+  } catch (e) {
+    authMsg("<b>GitHub 登录没走完：</b>" + esc(e.message || String(e)) +
+      "<br>可以先用下面的本机账号，一样能发帖。");
+  } finally {
+    btn.disabled = false;
+  }
+}
+$("ghLogin").addEventListener("click", ghLogin);
+
+$("qqLogin").addEventListener("click", () => authMsg(
+  "<b>QQ 登录暂时接不了，说实话：</b>QQ 互联要企业主体、备案域名和审核，个人开发者这条路走不通；" +
+  "微信开放平台同样要企业资质。<br>现在能用的是：本机账号（立刻可用）、GitHub（填个 Client ID 就能用）。"));
+$("wxLogin").addEventListener("click", () => authMsg(
+  "<b>微信登录暂时接不了，说实话：</b>微信开放平台要求企业营业执照 + 300 元认证费 + 备案域名，" +
+  "这不是一个中学生站点能办下来的。<br>先用本机账号吧，昵称一样、发出来的帖子也一样。"));
+
+/* ---- 点赞 ---- */
+function likedList(){ try { return JSON.parse(localStorage.getItem(LS_LIKED)) || []; } catch (e) { return []; } }
+function paintLike(n){
+  const on = state.current && likedList().includes(String(state.current.id));
+  $("likeCount").textContent = n;
+  $("dLike").classList.toggle("on", !!on);
+  $("likeHint").textContent = on ? "你点过赞了。赞不能取消，免得来回刷。" : "觉得有用就点一下，一次就够";
+}
+$("dLike").addEventListener("click", async () => {
+  const p = state.current;
+  if (!p) return;
+  if (likedList().includes(String(p.id))){ $("likeHint").textContent = "已经赞过了 👍"; return; }
+  const btn = $("dLike");
+  btn.disabled = true;
+  try {
+    await createReply({ post_id: p.id, author: whoAmI(), body: LIKE_TAG });
+    const l = likedList(); l.push(String(p.id));
+    localStorage.setItem(LS_LIKED, JSON.stringify(l));
+    await renderReplies(p.id);
+    await loadIndex();
+  } catch (e) {
+    $("likeHint").textContent = "没赞上：" + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ================= 示例库 ================= */
+const GS = window.IMPOR_SAMPLES || [];
+let gcat = "全部", gq = "";
+
+function gRenderCats(){
+  const cats = ["全部"];
+  GS.forEach(s => { if (!cats.includes(s.cat)) cats.push(s.cat); });
+  $("gCats").innerHTML = cats.map(c => {
+    const n = c === "全部" ? GS.length : GS.filter(s => s.cat === c).length;
+    return `<button class="chip${c === gcat ? " on" : ""}" data-c="${esc(c)}">${esc(c)} ${n}</button>`;
+  }).join("");
+  $("gCats").querySelectorAll(".chip").forEach(b =>
+    b.addEventListener("click", () => { gcat = b.dataset.c; gRenderCats(); gRender(); }));
+}
+
+function gRender(){
+  const q = gq.trim().toLowerCase();
+  const rows = GS.filter(s => (gcat === "全部" || s.cat === gcat) &&
+    (!q || (s.title + " " + s.cat + " " + s.tip + " " + s.code).toLowerCase().includes(q)));
+  $("gCount").textContent = rows.length + " 个";
+  const box = $("gal");
+  if (!rows.length){ box.innerHTML = '<div class="empty">没找到，换个关键词试试。</div>'; return; }
+  box.innerHTML = rows.map(s => `<div class="sample" data-id="${s.id}">
+      <div class="sh"><span class="no">#${String(s.id).padStart(2, "0")}</span><h4>${esc(s.title)}</h4></div>
+      <p class="tip">${esc(s.tip)}</p>
+      <pre>${esc(s.code)}</pre>
+      <div class="sfoot"><span class="cat">${esc(s.cat)}</span>
+        <span class="ok">已实测</span>
+        <button class="btn sm" data-act="copy" type="button">复制</button>
+        <button class="btn sm" data-act="play" type="button">试玩</button>
+      </div>
+    </div>`).join("");
+
+  box.querySelectorAll(".sample").forEach(card => {
+    const s = GS.find(x => String(x.id) === card.dataset.id);
+    card.querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
+      if (b.dataset.act === "copy"){
+        try {
+          await navigator.clipboard.writeText(s.code);
+          b.textContent = "已复制"; setTimeout(() => { b.textContent = "复制"; }, 1500);
+        } catch (e) { window.prompt("手动复制这段代码：", s.code); }
+      } else {
+        codeEl.value = s.code;
+        syncGutter();
+        outEl.textContent = "已载入示例 #" + String(s.id).padStart(2, "0") + "，点「运行 ▶」看输出";
+        outEl.classList.remove("err");
+        pStatus("已载入示例，点运行");
+        document.getElementById("play").scrollIntoView({ behavior: "smooth" });
+      }
+    }));
+  });
+}
+
+(function initGallery(){
+  gRenderCats();
+  gRender();
+  if ($("gSearch")) $("gSearch").addEventListener("input", () => { gq = $("gSearch").value; if (gq.trim()) gcat = "全部"; gRenderCats(); gRender(); });
+  const img = $("promoImg");
+  if (img) img.addEventListener("error", () => { img.style.display = "none"; });
+})();
+
+/* ================= 宣传文案 ================= */
+const SPREAD = [
+  ["发到 QQ / 微信群", `【Impor：一个中学生自己写的编程语言】
+中文能当关键字，一个 .impor 文件就是一个程序：
+print("你好，Impor")
+不用装框架、不用建工程，下载就能跑。
+自带编辑器、50 个能直接拷走的示例、浏览器里在线试玩。
+仓库：https://github.com/Everett131113/impor-lang
+有问题去社区问，作者本人在线：https://everett131113.github.io/impor-site/`],
+  ["发空间 / 朋友圈", `在写一个自己的编程语言，今天第 50 个示例跑通了。
+它叫 Impor（I++），从词法、语法树到解释器都是自己写的，
+顺手做了个社区：能发帖、能点赞、有 50 个示例。
+我知道它还很粗糙，但它是能跑起来的东西。
+https://everett131113.github.io/impor-site/`],
+  ["贴吧 / 论坛（求试用）", `标题：求试用一下我自己写的中文编程语言（初中生作品）
+Impor 是我从零写的解释型语言，语法接近 Python 但用花括号、中文关键字可用。
+特点：单文件运行、内置字符串/数组/字典的大量函数、带图形编辑器和在线试玩。
+最缺的不是功能，是真实的使用反馈。
+50 个示例都能直接拷出来跑：https://everett131113.github.io/impor-site/#gallery
+哪里写起来别扭、哪里报错看不懂，都请告诉我。`]
+];
+
+(function initSpread(){
+  const box = $("spreadCopies");
+  if (!box) return;
+  box.innerHTML = SPREAD.map(([label, text]) => `<div class="copyrow">
+      <pre>${esc(text)}</pre>
+      <button class="btn sm" type="button" data-t="${esc(label)}">复制</button>
+    </div>`).join("");
+  box.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(SPREAD[i][1]); b.textContent = "已复制"; }
+    catch (e) { window.prompt("手动复制：", SPREAD[i][1]); }
+    setTimeout(() => { b.textContent = "复制"; }, 1500);
+  }));
+})();
+
+/* 启动时把本机身份亮出来 */
+paintAcct();
 </script>
 </body>
 </html>
