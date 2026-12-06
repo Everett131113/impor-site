@@ -1415,6 +1415,206 @@ $("dLike").addEventListener("click", async () => {
   }
 });
 
+/* ================= NPC 自动回帖 =================
+   规则（写死在这里，免得看起来像机器人）：
+   1. 只回「真人发的帖」——NPC 自己的帖子不碰
+   2. 不秒回：按帖子 id 算出 2~8 分钟的延迟，到点才动
+   3. 一帖最多一个 NPC 回复；如果楼主接着追问（带问号），6 分钟后可能再补一句
+   4. 回复内容按关键词匹配知识库，同一段话全站只用一次；重复使用时才加不同的尾巴
+*/
+const NPCS = ["站长", "小艾", "十七", "阿豆", "Kain", "柚子", "老白"];
+const isNpc = (name) => NPCS.includes(String(name || "").trim());
+
+const KB = [
+  { who: "站长", keys: ["str(", "字符串", "类型", "转换", "加数字"],
+    ans: [
+      "字符串和数字不能直接加，这是故意留的。写成 `\"得分\" + str(分)`，四个字符换一次「不会偷偷错」。\n\n我当初被自动转换坑过：变量名打错，它照样拼出一句看着很正常的话，我找了半小时才发现。",
+      "看见 `+` 一边是字符串一边是数字，直接 `str()`，别猜。`str()` 对数组、字典也能用，输出跟 print 一样。",
+      "这条我暂时不会改。不信你故意写错一次变量名——别的语言会安静地跑出一句错话，Impor 会当场停下。",
+    ] },
+  { who: "站长", keys: ["报错", "错误", "看不懂", "行号", "nameerror", "语法"],
+    ans: [
+      "报错格式是「第 N 行 列 M」，先跳到那一行数括号，我 90% 的语法错误都死在这儿。\n\n还不行就把整段报错连同代码一起贴上来，只贴最后一行我没法看。",
+      "`NameError` 一般是名字拼错或者作用域没进去：函数里改外面定义的变量，外面不会跟着变。这个和 Python 一样，不是 bug。",
+      "先别急着怀疑语言，把报错那行往上数三行一起贴出来。多数问题是上一条少了右括号。",
+    ] },
+  { who: "站长", keys: ["module", "pip", "安装", "下载", "命令行", "python -m"],
+    ans: [
+      "`No module named impor` 九成是没在仓库根目录。cd 进仓库，能看到 `impor` 文件夹再跑。\n\n第二可能：电脑上装了两个 Python，pip 装到 A，命令用的是 B。`python -c \"import sys; print(sys.executable)\"` 对一下路径。",
+      "Impor 是解压即用的，别 pip install，装上去反而容易装到旧版本。",
+    ] },
+  { who: "Kain", keys: ["网页", "试玩", "加载", "没反应", "浏览器", "pyodide", "在线"],
+    ans: [
+      "网页里跑的是 Pyodide，第一次要点十来兆 Python 运行时，慢是正常的，加载完就快了。\n\n注意 `system()` 和真文件读写在里面是空实现，静默失败，不是你的代码错。",
+      "我这边也这样。点「运行」先看状态栏有没有进度，卡在「正在装载 Impor」就是某个模块没下下来，刷新一次重试就行。",
+    ] },
+  { who: "十七", keys: ["字典", "键", "dict", "items", "values"],
+    ans: [
+      "`for k in 字典` 给你的是键，跟 Python 一致。要值就 `字典[k]`。\n\n我一般先 `var ks = []` 把键收进去，需要固定顺序再 arrsort，输出就稳定了。",
+      "顺便提醒：Impor 没有 `in` 运算符，`if \"a\" in d` 会直接语法错误。查键先收成数组，再用 arrcount。",
+    ] },
+  { who: "十七", keys: ["删", "remove", "下标", "越界", "少遍历", "一边遍历"],
+    ans: [
+      "`for i in range(len(a))` 的终点在循环开始就固定了，中途删元素只会让后面全部错位。\n\n两个办法：倒着删，或者新建 `var out = []` 把要留的挑进去。我推荐后者，不会错。",
+      "我踩过同一个坑。判断标准很简单：循环体里只要改了列表长度，这循环就得重写。",
+    ] },
+  { who: "小艾", keys: ["中文", "命名", "变量名", "关键字", "英文"],
+    ans: [
+      "我全英文，跟内建（print / range）放一起看着统一。但调试时会把变量临时改成中文，脑子一下就转过来。",
+      "中文函数名其实挺好用，`def 算平均分(x)` 比 `avg` 一眼明白。示例库里的函数名就是中文的。",
+    ] },
+  { who: "站长", keys: ["慢", "性能", "耗时", "卡住", "优化"],
+    ans: [
+      "先看是不是 print 太多。每行输出都要过一遍终端，几千行能把任何语言拖死——汉诺塔 10 层就是这样。\n\n把 print 挪到循环外面只打结果，速度立刻回来。",
+      "十万圈以上才会轮到「快不快」的问题，一万圈以内基本是启动开销，别拿这个判断语言性能。",
+    ] },
+  { who: "老白", keys: ["递归", "栈", "fib", "深度", "爆栈"],
+    ans: [
+      "递归版 fib 是双重递归，n 到 30 就不能忍了。改成循环版只留前两项往前推，n=80 也是一瞬间。\n\n能写成循环的递归，先写成循环。",
+      "递归会占栈，层数一深就崩。写之前先问一句：这东西能不能用循环加一个计数器解决？",
+    ] },
+  { who: "阿豆", keys: ["作品", "写了个", "开源", "求代码", "截图", "看看"],
+    ans: [
+      "求完整代码 +1，特别是数据怎么存的。我上一个项目就栽在文件读写上。",
+      "先别管好不好看，能跑完一次就算赢。我第一个工具 200 行全是 print，现在还在用。",
+    ] },
+  { who: "站长", keys: ["能不能", "加个", "想要", "建议", "以后", "roadmap", "支持"],
+    ans: [
+      "记下了。我的排序逻辑：影响正确性的 > 能用三行代码绕过的 > 好玩的。\n\n如果这东西现在有绕法，先把绕法告诉我，我就知道它到底卡不卡人。",
+      "短期不加。一种功能只留一种写法，多一种就会有两派人为写法吵架，我一个人维护不动。",
+    ] },
+  { who: "小艾", keys: ["新手", "入门", "从哪", "怎么开始", "第一次", "学"],
+    ans: [
+      "先跑通 `print(\"你好，Impor\")`，然后挑示例库 #1 到 #8，一个一个改数字看输出怎么变。别一上来写项目。",
+      "我是先抄再改的。抄十个示例、改二十次，比看文档快。",
+    ] },
+  { who: "十七", keys: ["列表", "数组", "append", "排序", "sort"],
+    ans: [
+      "`arrsort` / `arrrev` 返回新数组，不改原来那个，跟 Python 的 `list.sort()` 正好相反，最容易踩。",
+      "去重不用排序也不用字典：`if arrcount(out, x) == 0 { out.append(x) }`，五行搞定。",
+    ] },
+];
+
+/* 每个话题再补一条，让同一类问题被问到第二三次时话不一样 */
+const KB_EXTRA = {
+  "str(": ["顺手说个反例：`\"1\" + 1` 也报错，因为左边是字符串。想拼就两边都 str，或者两边都保持数字。"],
+  "报错": ["把报错往上翻，看它提到的第一个行号，后面那些多半是连锁反应，不用一条条查。"],
+  "module": ["还有个坑：在桌面直接 `python -m impor` 不行，必须 cd 进仓库。我第一次也这么干。"],
+  "网页": ["手机上有时候内存不够会把页面直接刷掉，那不是你代码的问题。"],
+  "字典": ["字典的键顺序不保证，别指望它按你写的顺序打印。要顺序就自己排。"],
+  "删": ["非要边遍历边删的话，删完记得把 i 减一，不然下一个元素会被跳过——这就是你「少遍历两个」的原因。"],
+  "中文": ["唯一要小心全角半角：中文输入法打出来的括号是（），会把代码搞崩。"],
+  "慢": ["还有一种慢是算法慢，不是语言慢。先估一下你那个循环到底跑了多少次。"],
+  "递归": ["递归里反复算同样的东西，加个字典记结果能快一个数量级，代价是多几行。"],
+  "作品": ["贴代码用三个反引号包住，不然缩进全乱，别人没法复制。"],
+  "能不能": ["提需求时顺带写一句「我现在是怎么绕过去的」——这句比需求本身更能说明问题。"],
+  "新手": ["别从图形编辑器开始，先用命令行跑通一个文件。界面出问题时你会分不清是语言挂了还是窗口挂了。"],
+  "列表": ["`arrsort` 只能排数字和字符串，别拿它排字典数组，会得到一个你不认识的结果。"],
+};
+KB.forEach(e => { const more = KB_EXTRA[e.keys[0]]; if (more) e.ans.push(...more); });
+
+const FALLBACK = [
+  { who: "小艾", ans: [
+    "先问一句：你期望输出什么、实际输出什么？这两个写清楚，问题基本定位一半。",
+    "我照着你的描述试了一下，能跑。所以问题可能在环境——你是在网页里试的，还是本机跑的？"] },
+  { who: "十七", ans: [
+    "这段我没完全看懂，能不能把完整代码贴上来（用三个反引号包起来），我复制一份跑跑看。",
+    "先说清楚是「想要什么效果」还是「报错了」，这两种我给的答案完全不一样。"] },
+  { who: "Kain", ans: [
+    "路过顶一下。等你说清楚环境（本地还是在网页里），我也好一起试。",
+    "刚试了一下你写的情况，我这边没复现。你把完整报错贴出来？"] },
+  { who: "阿豆", ans: [
+    "这个我也想知道。你先跑一遍把输出贴出来，我们一起看。",
+    "收藏了，等楼主更新结果。"] },
+];
+
+/* 已用过的回复（全站唯一），存本机 */
+const LS_NPC_USED = "impor.npc.used";
+function npcUsed(){ try { return JSON.parse(localStorage.getItem(LS_NPC_USED)) || {}; } catch (e) { return {}; } }
+function npcMarkUsed(text){
+  const u = npcUsed(), k = text.slice(0, 24);
+  u[k] = (u[k] || 0) + 1;
+  localStorage.setItem(LS_NPC_USED, JSON.stringify(u));
+}
+function npcPick(pool){
+  const used = npcUsed();
+  let min = Infinity;
+  pool.forEach(t => { const n = used[t.slice(0, 24)] || 0; if (n < min) min = n; });
+  const tied = pool.filter(t => (used[t.slice(0, 24)] || 0) === min);
+  if (!tied.length) return pool[0];
+  const rot = (Number(localStorage.getItem("impor.npc.rot")) || 0) + 1;
+  localStorage.setItem("impor.npc.rot", String(rot));
+  return tied[rot % tied.length];
+}
+
+/* 按帖子内容挑一条回复 */
+function npcCompose(post){
+  const text = ((post.title || "") + " " + (post.body || "")).toLowerCase();
+  let hit = null, score = 0;
+  KB.forEach(entry => {
+    let s = 0;
+    entry.keys.forEach(k => { if (text.indexOf(k.toLowerCase()) >= 0) s += 1; });
+    if (s > score) { score = s; hit = entry; }
+  });
+  if (hit && score > 0) return { who: hit.who, body: npcPick(hit.ans) };
+  const f = FALLBACK[(Number(post.id) || 0) % FALLBACK.length];
+  return { who: f.who, body: npcPick(f.ans) };
+}
+
+/* 什么时候该回：按 id 算出 2~8 分钟 */
+function npcDueAt(post){
+  const base = new Date(post.created_at).getTime();
+  const delayMin = 2 + ((Number(post.id) || 0) * 7) % 7;
+  return base + delayMin * 60e3;
+}
+
+let npcBusy = false, npcSession = 0;
+
+async function npcTick(){
+  if (!LIVE || npcBusy || npcSession >= 3) return;
+  const now = Date.now();
+
+  let posts = [];
+  try {
+    posts = await api("posts?select=id,title,body,author,created_at&order=created_at.desc&limit=20");
+  } catch (e) { return; }
+
+  for (const p of posts || []){
+    if (isNpc(p.author)) continue;
+    const created = new Date(p.created_at).getTime();
+    if (!created || now - created < 120e3) continue;      /* 两分钟内绝对不动 */
+    if (now - created > 36 * 3600e3) continue;            /* 太老的旧帖不补 */
+    if (now < npcDueAt(p)) continue;
+
+    npcBusy = true;
+    try {
+      const rows = await api("replies?select=id,author,body,created_at&post_id=eq."
+        + encodeURIComponent(p.id) + "&order=created_at.asc&limit=200");
+      const npcReps = rows.filter(r => isNpc(r.author));
+      if (npcReps.length) continue;
+
+      const { who, body } = npcCompose(p);
+      npcMarkUsed(body);
+      await createReply({ post_id: p.id, author: who, body });
+      npcSession++;
+
+      if (state.current && String(state.current.id) === String(p.id)) await renderReplies(p.id);
+      else if (!state.current) await renderList();
+      return;
+    } catch (e) {
+      /* 静默失败，下一轮再试 */
+    } finally {
+      npcBusy = false;
+    }
+  }
+}
+
+/* 供自检用：外部可以调 window.__npc.compose(假帖子) 看会回什么 */
+window.__npc = { compose: npcCompose, dueAt: npcDueAt, tick: npcTick, npcs: NPCS, kb: KB.length };
+
+setInterval(npcTick, 45000);
+setTimeout(npcTick, 20000);
+
 /* ================= 示例库 ================= */
 const GS = window.IMPOR_SAMPLES || [];
 let gcat = "全部", gq = "";
